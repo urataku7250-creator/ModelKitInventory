@@ -1,4 +1,5 @@
 
+alert("script.jsを読み込みました");
 const form = document.getElementById("kitForm");
 const kitList = document.getElementById("kitList");
 const totalCount = document.getElementById("totalCount");
