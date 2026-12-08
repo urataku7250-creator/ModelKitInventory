@@ -1,0 +1,163 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+
+  <!-- iPhoneの画面サイズに合わせる -->
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+  <meta name="theme-color" content="#303b50">
+
+  <title>プラモデル在庫管理</title>
+
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <header>
+    <h1>プラモデル在庫管理</h1>
+    <p>コレクションを管理しよう</p>
+  </header>
+
+  <main>
+    <!-- 在庫数 -->
+    <section class="summary">
+      <h2>在庫数</h2>
+      <p><span id="totalCount">0</span> 個</p>
+    </section>
+
+    <!-- 商品登録 -->
+    <section>
+      <h2>プラモデルを登録</h2>
+
+      <form id="kitForm">
+        <label>
+          商品名
+          <input type="text" id="name" required
+                 placeholder="例：ガンダム">
+        </label>
+
+        <label>
+          メーカー
+          <input type="text" id="maker"
+                 placeholder="例：バンダイ">
+        </label>
+
+        <label>
+          グレード
+          <select id="grade">
+            <option value="HG">HG</option>
+            <option value="RG">RG</option>
+            <option value="MG">MG</option>
+            <option value="MGEX">MGEX</option>
+            <option value="PG">PG</option>
+            <option value="その他">その他</option>
+          </select>
+        </label>
+
+        <label>
+          購入価格（円）
+          <input type="number" id="price"
+                 min="0" inputmode="numeric"
+                 placeholder="例：2000">
+        </label>
+
+        <label>
+          購入日
+          <input type="date" id="purchaseDate">
+        </label>
+
+        <label>
+          製作状況
+          <select id="status">
+            <option value="未製作">未製作</option>
+            <option value="製作中">製作中</option>
+            <option value="完成">完成</option>
+          </select>
+        </label>
+
+        <label>
+          商品画像
+          <input type="file" id="image"
+                 accept="image/*">
+        </label>
+
+        <div id="imagePreviewContainer" hidden>
+          <p>画像プレビュー</p>
+          <img id="imagePreview" alt="選択した画像">
+        </div>
+
+        <button type="submit" class="primary-button">
+          商品を登録
+        </button>
+      </form>
+    </section>
+
+    <!-- バックアップ・復元 -->
+    <section>
+      <h2>バックアップ</h2>
+      <p class="help-text">
+        商品情報と登録画像をJSONファイルに保存します。
+        iPhoneの「ファイル」アプリなどに保管してください。
+      </p>
+
+      <button type="button" id="backupButton"
+              class="primary-button">
+        バックアップを作成
+      </button>
+
+      <label class="restore-label">
+        バックアップファイルを選択
+        <input type="file" id="restoreFile"
+               accept=".json,application/json">
+      </label>
+
+      <p class="help-text">
+        復元すると、現在の在庫データはバックアップの内容に
+        置き換わります。
+      </p>
+    </section>
+
+    <!-- 在庫一覧 -->
+    <section>
+      <h2>在庫一覧</h2>
+
+      <label>
+        商品名で検索
+        <input type="search" id="search"
+               placeholder="商品名を入力">
+      </label>
+
+      <label>
+        グレードで絞り込み
+        <select id="gradeFilter">
+          <option value="all">すべて</option>
+          <option value="HG">HG</option>
+          <option value="RG">RG</option>
+          <option value="MG">MG</option>
+          <option value="MGEX">MGEX</option>
+          <option value="PG">PG</option>
+          <option value="その他">その他</option>
+        </select>
+      </label>
+
+      <label>
+        製作状況で絞り込み
+        <select id="statusFilter">
+          <option value="all">すべて</option>
+          <option value="未製作">未製作</option>
+          <option value="製作中">製作中</option>
+          <option value="完成">完成</option>
+        </select>
+      </label>
+
+      <p id="resultCount">0 件表示</p>
+      <div id="kitList"></div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>

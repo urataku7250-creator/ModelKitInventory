@@ -1,0 +1,184 @@
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont,
+    "Helvetica Neue", sans-serif;
+  background: #f2f4f7;
+  color: #222;
+}
+
+/* iPhoneの上部・下部の安全領域に対応 */
+header {
+  background: #303b50;
+  color: white;
+  padding: 24px 16px;
+  padding-top: calc(24px + env(safe-area-inset-top));
+  text-align: center;
+}
+
+header h1 {
+  margin: 0;
+  font-size: 24px;
+}
+
+header p {
+  margin-bottom: 0;
+}
+
+main {
+  width: 100%;
+  max-width: 700px;
+  margin: 20px auto;
+  padding: 0 14px;
+  padding-bottom: calc(20px + env(safe-area-inset-bottom));
+}
+
+section {
+  background: white;
+  padding: 18px;
+  margin-bottom: 18px;
+  border-radius: 14px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+h2 {
+  font-size: 20px;
+  margin-top: 0;
+}
+
+.summary p {
+  font-size: 28px;
+  font-weight: bold;
+  margin: 8px 0;
+}
+
+form {
+  display: grid;
+  gap: 16px;
+}
+
+label {
+  display: grid;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+input,
+select,
+button {
+  width: 100%;
+  min-height: 48px;
+  font-size: 16px;
+  padding: 12px;
+  border: 1px solid #ccc;
+  border-radius: 10px;
+  background: white;
+  color: #222;
+}
+
+/* iOSで入力欄を操作しやすくする */
+input,
+select {
+  appearance: auto;
+}
+
+input[type="file"] {
+  padding: 10px;
+  font-size: 14px;
+}
+
+button {
+  border: none;
+  cursor: pointer;
+  font-weight: 600;
+  touch-action: manipulation;
+}
+
+.primary-button {
+  background: #303b50;
+  color: white;
+}
+
+button:active {
+  opacity: 0.75;
+}
+
+.restore-label {
+  margin-top: 18px;
+}
+
+.help-text {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #555;
+}
+
+#imagePreviewContainer {
+  margin-top: 10px;
+}
+
+#imagePreview {
+  display: block;
+  width: 100%;
+  max-height: 250px;
+  object-fit: contain;
+  border-radius: 8px;
+  margin-top: 8px;
+}
+
+.kit-item {
+  padding: 16px 0;
+  border-bottom: 1px solid #ddd;
+}
+
+.kit-item h3 {
+  margin: 0 0 10px;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+.kit-item p {
+  margin: 6px 0;
+  line-height: 1.5;
+}
+
+.kit-image {
+  display: block;
+  width: 100%;
+  max-width: 300px;
+  max-height: 300px;
+  object-fit: contain;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  background: #f7f7f7;
+}
+
+.status-select {
+  margin-top: 6px;
+}
+
+.delete-button {
+  margin-top: 10px;
+  background: #b83b3b;
+  color: white;
+}
+
+/* 小さい画面でも余白を確保 */
+@media (max-width: 400px) {
+  section {
+    padding: 15px;
+  }
+
+  header h1 {
+    font-size: 21px;
+  }
+}
