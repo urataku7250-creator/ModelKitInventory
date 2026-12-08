@@ -2,9 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport"
-        content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#303b50">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <title>プラモデル在庫管理</title>
 
@@ -14,144 +12,204 @@
 <body>
   <header>
     <h1>プラモデル在庫管理</h1>
-    <p>コレクションを管理しよう</p>
   </header>
 
   <main>
+    <!-- 在庫数 -->
     <section class="summary">
       <h2>在庫数</h2>
-      <p><span id="totalCount">0</span> 個</p>
+      <p>
+        所持数：
+        <span id="totalCount">0</span>
+        件
+      </p>
     </section>
 
-    <section>
-      <h2>プラモデルを登録</h2>
+    <!-- 商品登録 -->
+    <section class="register">
+      <h2>商品登録</h2>
 
       <form id="kitForm">
-        <label>
-          商品名
-          <input type="text" id="name" required
-                 placeholder="例：ガンダム">
-        </label>
+        <div class="form-group">
+          <label for="name">商品名</label>
+          <input
+            type="text"
+            id="name"
+            required
+          >
+        </div>
 
-        <label>
-          メーカー
-          <select id="maker">
+        <div class="form-group">
+          <label for="maker">メーカー</label>
+          <select id="maker" required>
             <option value="">メーカーを選択</option>
             <option value="バンダイ">バンダイ</option>
             <option value="コトブキヤ">コトブキヤ</option>
-            <option value="グッドスマイルカンパニー">グッドスマイルカンパニー</option>
+            <option value="グッドスマイルカンパニー">
+              グッドスマイルカンパニー
+            </option>
             <option value="ボークス">ボークス</option>
             <option value="スカイチューブ">スカイチューブ</option>
             <option value="ホビージャパン">ホビージャパン</option>
           </select>
-        </label>
+        </div>
 
-        <label>
-          グレード
-          <select id="grade">
+        <div class="form-group">
+          <label for="grade">グレード</label>
+          <select id="grade" required>
+            <option value="">グレードを選択</option>
             <option value="HG">HG</option>
             <option value="RG">RG</option>
             <option value="MG">MG</option>
             <option value="MGEX">MGEX</option>
             <option value="PG">PG</option>
+            <option value="アーマード・コア">
+              アーマード・コア
+            </option>
+            <option value="30MM">30MM</option>
+            <option value="30MS">30MS</option>
+            <option value="フレームアームズ・ガール">
+              フレームアームズ・ガール
+            </option>
+            <option value="メガミデバイス">
+              メガミデバイス
+            </option>
+            <option value="創彩少女庭園">
+              創彩少女庭園
+            </option>
             <option value="その他">その他</option>
           </select>
-        </label>
+        </div>
 
-        <label>
-          購入価格（円）
-          <input type="number" id="price"
-                 min="0" inputmode="numeric"
-                 placeholder="例：2000">
-        </label>
+        <div class="form-group">
+          <label for="price">購入価格（円）</label>
+          <input
+            type="number"
+            id="price"
+            min="0"
+          >
+        </div>
 
-        <label>
-          購入日
-          <input type="date" id="purchaseDate">
-        </label>
+        <div class="form-group">
+          <label for="purchaseDate">購入日</label>
+          <input
+            type="date"
+            id="purchaseDate"
+          >
+        </div>
 
-        <label>
-          製作状況
-          <select id="status">
+        <div class="form-group">
+          <label for="status">製作状況</label>
+          <select id="status" required>
             <option value="未製作">未製作</option>
             <option value="製作中">製作中</option>
             <option value="完成">完成</option>
           </select>
-        </label>
-
-        <label>
-          商品画像
-          <input type="file" id="image"
-                 accept="image/*">
-        </label>
-
-        <div id="imagePreviewContainer" hidden>
-          <p>画像プレビュー</p>
-          <img id="imagePreview" alt="選択した画像">
         </div>
 
-        <button type="submit" class="primary-button">
-          商品を登録
+        <div class="form-group">
+          <label for="image">商品画像</label>
+          <input
+            type="file"
+            id="image"
+            accept="image/*"
+          >
+        </div>
+
+        <div
+          id="imagePreviewContainer"
+          hidden
+        >
+          <img
+            id="imagePreview"
+            alt="商品画像プレビュー"
+          >
+        </div>
+
+        <button type="submit">
+          在庫に登録
         </button>
       </form>
     </section>
 
-    <section>
-      <h2>バックアップ</h2>
+    <!-- バックアップ・復元 -->
+    <section class="backup">
+      <h2>バックアップ・復元</h2>
 
-      <p class="help-text">
-        商品情報と登録画像をJSONファイルに保存します。
-      </p>
-
-      <button type="button" id="backupButton"
-              class="primary-button">
-        バックアップを作成
+      <button
+        type="button"
+        id="backupButton"
+      >
+        バックアップを保存
       </button>
 
-      <label class="restore-label">
-        バックアップファイルを選択
-        <input type="file" id="restoreFile"
-               accept=".json,application/json">
-      </label>
+      <div class="form-group">
+        <label for="restoreFile">
+          バックアップファイルから復元
+        </label>
 
-      <p class="help-text">
-        復元すると現在の商品データはバックアップの内容に置き換わります。
-      </p>
+        <input
+          type="file"
+          id="restoreFile"
+          accept=".json,application/json"
+        >
+      </div>
     </section>
 
-    <section>
+    <!-- 在庫一覧 -->
+    <section class="inventory">
       <h2>在庫一覧</h2>
 
-      <label>
-        商品名で検索
-        <input type="search" id="search"
-               placeholder="商品名を入力">
-      </label>
+      <div class="form-group">
+        <label for="search">商品名検索</label>
+        <input
+          type="search"
+          id="search"
+          placeholder="商品名を入力"
+        >
+      </div>
 
-      <label>
-        グレードで絞り込み
+      <div class="form-group">
+        <label for="gradeFilter">グレードで絞り込み</label>
+
         <select id="gradeFilter">
-          <option value="all">すべて</option>
+          <option value="all">すべてのグレード</option>
           <option value="HG">HG</option>
           <option value="RG">RG</option>
           <option value="MG">MG</option>
           <option value="MGEX">MGEX</option>
           <option value="PG">PG</option>
+          <option value="アーマード・コア">
+            アーマード・コア
+          </option>
+          <option value="30MM">30MM</option>
+          <option value="30MS">30MS</option>
+          <option value="フレームアームズ・ガール">
+            フレームアームズ・ガール
+          </option>
+          <option value="メガミデバイス">
+            メガミデバイス
+          </option>
+          <option value="創彩少女庭園">
+            創彩少女庭園
+          </option>
           <option value="その他">その他</option>
         </select>
-      </label>
+      </div>
 
-      <label>
-        製作状況で絞り込み
+      <div class="form-group">
+        <label for="statusFilter">製作状況で絞り込み</label>
+
         <select id="statusFilter">
-          <option value="all">すべて</option>
+          <option value="all">すべての製作状況</option>
           <option value="未製作">未製作</option>
           <option value="製作中">製作中</option>
           <option value="完成">完成</option>
         </select>
-      </label>
+      </div>
 
       <p id="resultCount">0 件表示</p>
+
       <div id="kitList"></div>
     </section>
   </main>
