@@ -14,6 +14,8 @@ const imagePreviewContainer =
   document.getElementById("imagePreviewContainer");
 
 const barcodeInput = document.getElementById("barcode");
+const nameInput = document.getElementById("name");
+const makerInput = document.getElementById("maker");
 
 const scanButton = document.getElementById("scanButton");
 const stopScanButton = document.getElementById("stopScanButton");
@@ -136,6 +138,132 @@ imageInput.addEventListener("change", () => {
   reader.readAsDataURL(file);
 });
 
+// JANコードから商品情報を取得
+async function lookupProductInfo(rawBarcode, showMessage = true) {
+  const barcode = String(rawBarcode || "").trim();
+
+  if (!/^\d{8,14}$/.test(barcode)) {
+    if (showMessage) {
+      alert("JANコードは8～14桁の数字で入力してください。");
+    }
+    return false;
+  }
+
+  scannerMessage.textContent =
+    "JANコードから商品情報を検索しています…";
+
+  try {
+    const response = await fetch(
+      "https://myproduct.guru/lookup/" +
+      encodeURIComponent(barcode) +
+      ".json"
+    );
+
+    if (response.status === 404) {
+      scannerMessage.textContent =
+        "商品情報が見つかりませんでした";
+
+      if (showMessage) {
+        alert(
+          "このJANコードの商品情報は見つかりませんでした。\n" +
+          "商品名・メーカーを手入力してください。"
+        );
+      }
+      return false;
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        "商品情報APIの応答：" + response.status
+      );
+    }
+
+    const data = await response.json();
+
+    const productName = String(
+      data.name ||
+      data.product_name ||
+      data.title ||
+      ""
+    ).trim();
+
+    const productMaker = String(
+      data.manufacturer ||
+      data.brand ||
+      ""
+    ).trim();
+
+    if (!productName && !productMaker) {
+      scannerMessage.textContent =
+        "商品情報がありませんでした";
+
+      if (showMessage) {
+        alert(
+          "JANコードは検索できましたが、商品名・メーカー情報がありません。\n" +
+          "手入力してください。"
+        );
+      }
+      return false;
+    }
+
+    // 既に入力されている内容は上書きしない
+    if (productName && !nameInput.value.trim()) {
+      nameInput.value = productName;
+    }
+
+    if (productMaker && !makerInput.value.trim()) {
+      makerInput.value = productMaker;
+    }
+
+    scannerMessage.textContent =
+      "商品情報を取得しました";
+
+    if (showMessage) {
+      const details = [];
+
+      if (productName) {
+        details.push("商品名：" + productName);
+      }
+
+      if (productMaker) {
+        details.push("メーカー：" + productMaker);
+      }
+
+      alert(
+        "商品情報を取得しました。\n\n" +
+        details.join("\n") +
+        "\n\nデータ提供：ProductGuru\n" +
+        "https://myproduct.guru"
+      );
+    }
+
+    return true;
+
+  } catch (error) {
+    console.error(
+      "JANコードの商品検索に失敗しました",
+      error
+    );
+
+    scannerMessage.textContent =
+      "商品情報の検索に失敗しました";
+
+    if (showMessage) {
+      alert(
+        "商品情報を検索できませんでした。\n" +
+        "インターネット接続を確認し、商品名・メーカーを手入力してください。"
+      );
+    }
+
+    return false;
+  }
+}
+
+// JANコードを手入力・貼り付けした場合も、入力欄から離れると検索
+barcodeInput.addEventListener("change", () => {
+  lookupProductInfo(barcodeInput.value);
+});
+
 // バーコード読み取りを開始
 async function startBarcodeScanner() {
   if (scannerRunning) {
@@ -184,14 +312,11 @@ async function startBarcodeScanner() {
 
         await stopBarcodeScanner();
 
-        alert(
-          "バーコードを読み取りました。\n" +
-          "JANコード：" + decodedText +
-          "\n商品名などを入力して登録してください。"
-        );
+        // JANコードから商品名・メーカーを自動取得
+        await lookupProductInfo(decodedText);
 
         // 商品名欄へ移動
-        document.getElementById("name").focus();
+        nameInput.focus();
       },
       () => {
         // 読み取り途中のエラーは無視
@@ -302,7 +427,8 @@ function displayKits() {
       "メーカー：" + (kit.maker || "未登録");
 
     const grade = document.createElement("p");
-    grade.textContent = "グレード：" + kit.grade;
+    grade.textContent =
+      "グレード：" + kit.grade;
 
     const barcode = document.createElement("p");
     barcode.textContent =
@@ -397,8 +523,8 @@ form.addEventListener("submit", async event => {
   // カメラが起動中なら停止
   await stopBarcodeScanner();
 
-  const name = document.getElementById("name").value;
-  const maker = document.getElementById("maker").value;
+  const name = nameInput.value;
+  const maker = makerInput.value;
   const grade = document.getElementById("grade").value;
   const status = document.getElementById("status").value;
   const price = document.getElementById("price").value;
