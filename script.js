@@ -155,6 +155,7 @@ imageInput.addEventListener("change", () => {
 
   reader.readAsDataURL(file);
 });
+
 // 検索・絞り込み
 function getFilteredKits() {
   const keyword = search.value.toLowerCase();
@@ -162,8 +163,14 @@ function getFilteredKits() {
   const selectedStatus = statusFilter.value;
 
   return kits.filter(kit => {
+    // 商品名が文字列でない場合は空文字として扱う
+    const kitName =
+      typeof kit.name === "string"
+        ? kit.name
+        : "";
+
     const matchesName =
-      kit.name.toLowerCase().includes(keyword);
+      kitName.toLowerCase().includes(keyword);
 
     const matchesGrade =
       selectedGrade === "all" ||
@@ -289,6 +296,7 @@ function displayKits() {
   resultCount.textContent =
     filteredKits.length + " 件表示";
 }
+
 // 商品登録
 form.addEventListener("submit", async event => {
   event.preventDefault();
@@ -381,6 +389,7 @@ backupButton.addEventListener("click", () => {
     URL.revokeObjectURL(url);
   }, 1000);
 });
+
 // バックアップから復元
 restoreFile.addEventListener("change", async () => {
   const file = restoreFile.files[0];
