@@ -1,3 +1,4 @@
+
 const form = document.getElementById("kitForm");
 const kitList = document.getElementById("kitList");
 const totalCount = document.getElementById("totalCount");
@@ -12,8 +13,14 @@ const imagePreview = document.getElementById("imagePreview");
 const imagePreviewContainer =
   document.getElementById("imagePreviewContainer");
 
+const barcodeInput = document.getElementById("barcode");
 const nameInput = document.getElementById("name");
 const makerInput = document.getElementById("maker");
+
+const scanButton = document.getElementById("scanButton");
+const stopScanButton = document.getElementById("stopScanButton");
+const scannerContainer = document.getElementById("scannerContainer");
+const scannerMessage = document.getElementById("scannerMessage");
 
 const backupButton = document.getElementById("backupButton");
 const restoreFile = document.getElementById("restoreFile");
@@ -30,34 +37,9 @@ let kits = JSON.parse(
   localStorage.getItem(STORAGE_KEY) || "[]"
 );
 
-// メーカーは指定された6社に固定
-const makers = [
-  "バンダイ",
-  "コトブキヤ",
-  "グッドスマイルカンパニー",
-  "ボークス",
-  "スカイチューブ",
-  "ホビージャパン"
-];
-
-// メーカー選択欄を更新
-function updateMakerSelect(selectedMaker = "") {
-  makerInput.innerHTML = "";
-
-  const defaultOption = document.createElement("option");
-  defaultOption.value = "";
-  defaultOption.textContent = "メーカーを選択";
-  makerInput.appendChild(defaultOption);
-
-  makers.forEach(makerName => {
-    const option = document.createElement("option");
-    option.value = makerName;
-    option.textContent = makerName;
-    makerInput.appendChild(option);
-  });
-
-  makerInput.value = selectedMaker;
-}
+// バーコード読み取り機
+let barcodeScanner = null;
+let scannerRunning = false;
 
 // データを保存
 function saveKits() {
@@ -156,6 +138,238 @@ imageInput.addEventListener("change", () => {
   reader.readAsDataURL(file);
 });
 
+// アプリ内JSONデータベースを読み込む
+let productDatabase = [];
+let databaseReady = false;
+
+async function loadProductDatabase() {
+  try {
+    const response = await fetch(
+      "./products_gundam_witch_mercury_plamo_110_unique_jan.json",
+      { cache: "no-store" }
+    );
+
+    if (!response.ok) {
+      throw new Error("データベース読み込み：" + response.status);
+    }
+
+    const data = await response.json();
+    productDatabase = Array.isArray(data.products) ? data.products : [];
+    databaseReady = true;
+
+    scannerMessage.textContent =
+      "商品データベース読み込み済み：" + productDatabase.length + "件";
+
+  } catch (error) {
+    console.error("商品データベースを読み込めませんでした", error);
+    scannerMessage.textContent =
+      "商品データベースを読み込めません。JSONファイルの配置を確認してください。";
+    databaseReady = false;
+  }
+}
+
+// JANコードをアプリ内データベースで照合
+async function lookupProductInfo(rawBarcode, showMessage = true) {
+  const barcode = String(rawBarcode || "").replace(/\D/g, "");
+
+  if (!/^\d{8,14}$/.test(barcode)) {
+    if (showMessage) {
+      alert("JANコードは8～14桁の数字で入力してください。");
+    }
+    return false;
+  }
+
+  if (!databaseReady) {
+    await loadProductDatabase();
+  }
+
+  if (!databaseReady) {
+    if (showMessage) {
+      alert(
+        "商品データベースを読み込めませんでした。\n" +
+        "JSONファイルがindex.htmlと同じフォルダーにあるか確認してください。"
+      );
+    }
+    return false;
+  }
+
+  scannerMessage.textContent = "JANコードをデータベースで照合しています…";
+
+  const product = productDatabase.find(item =>
+    String(item.jan || "").replace(/\D/g, "") === barcode
+  );
+
+  if (!product) {
+    scannerMessage.textContent =
+      "データベースに該当する商品がありません：" + barcode;
+
+    if (showMessage) {
+      alert(
+        "このJANコードは、アプリ内の商品データベースに登録されていません。\n\n" +
+        "JANコード：" + barcode + "\n\n" +
+        "商品名・メーカー・グレードを手入力してください。"
+      );
+    }
+    return false;
+  }
+
+  // データベースの商品情報を入力欄へ反映
+  barcodeInput.value = barcode;
+
+  if (product.name) {
+    nameInput.value = product.name;
+  }
+
+  if (product.maker) {
+    makerInput.value = product.maker;
+  }
+
+  const gradeSelect = document.getElementById("grade");
+  if (gradeSelect && product.grade) {
+    const gradeExists = Array.from(gradeSelect.options).some(
+      option => option.value === product.grade
+    );
+
+    if (gradeExists) {
+      gradeSelect.value = product.grade;
+    } else {
+      gradeSelect.value = "その他";
+    }
+  }
+
+  scannerMessage.textContent =
+    "商品情報を登録欄へ入力しました：" + product.name;
+
+  if (showMessage) {
+    alert(
+      "商品情報を入力しました。\n\n" +
+      "商品名：" + (product.name || "未登録") + "\n" +
+      "メーカー：" + (product.maker || "未登録") + "\n" +
+      "グレード：" + (product.grade || "未登録") + "\n" +
+      "JANコード：" + barcode + "\n\n" +
+      "内容を確認して「商品を登録」を押してください。"
+    );
+  }
+
+  return true;
+}
+
+// JANコードを手入力・貼り付けした場合も、入力欄から離れると検索
+barcodeInput.addEventListener("change", () => {
+  lookupProductInfo(barcodeInput.value);
+});
+
+// バーコード読み取りを開始
+async function startBarcodeScanner() {
+  if (scannerRunning) {
+    return;
+  }
+
+  if (!window.Html5Qrcode) {
+    alert(
+      "バーコード読み取り機能を読み込めませんでした。\n" +
+      "インターネット接続を確認してください。"
+    );
+    return;
+  }
+
+  scannerContainer.hidden = false;
+  scanButton.hidden = true;
+  stopScanButton.hidden = false;
+
+  scannerMessage.textContent =
+    "バーコードをカメラに映してください";
+
+  try {
+    barcodeScanner = new Html5Qrcode("scanner");
+
+    await barcodeScanner.start(
+      { facingMode: "environment" },
+      {
+        fps: 10,
+        qrbox: {
+          width: 250,
+          height: 120
+        },
+        formatsToSupport: [
+          Html5QrcodeSupportedFormats.EAN_13,
+          Html5QrcodeSupportedFormats.EAN_8,
+          Html5QrcodeSupportedFormats.UPC_A,
+          Html5QrcodeSupportedFormats.UPC_E
+        ]
+      },
+      async decodedText => {
+        // 読み取ったコードを入力欄へ入れる
+        barcodeInput.value = decodedText;
+
+        scannerMessage.textContent =
+          "読み取り成功：" + decodedText;
+
+        await stopBarcodeScanner();
+
+        // JANコードから商品名・メーカーを自動取得
+        await lookupProductInfo(decodedText);
+
+        // 商品名欄へ移動
+        nameInput.focus();
+      },
+      () => {
+        // 読み取り途中のエラーは無視
+      }
+    );
+
+    scannerRunning = true;
+
+  } catch (error) {
+    scannerContainer.hidden = true;
+    scanButton.hidden = false;
+    stopScanButton.hidden = true;
+
+    alert(
+      "カメラを起動できませんでした。\n\n" +
+      "Safariのカメラ使用許可を確認してください。"
+    );
+
+    barcodeScanner = null;
+  }
+}
+
+// バーコード読み取りを停止
+async function stopBarcodeScanner() {
+  if (!barcodeScanner) {
+    scannerRunning = false;
+    return;
+  }
+
+  try {
+    if (scannerRunning) {
+      await barcodeScanner.stop();
+    }
+
+    barcodeScanner.clear();
+
+  } catch (error) {
+    // 停止処理中のエラーは無視
+  }
+
+  barcodeScanner = null;
+  scannerRunning = false;
+
+  scannerContainer.hidden = true;
+  scanButton.hidden = false;
+  stopScanButton.hidden = true;
+}
+
+scanButton.addEventListener(
+  "click",
+  startBarcodeScanner
+);
+
+stopScanButton.addEventListener(
+  "click",
+  stopBarcodeScanner
+);
+
 // 検索・絞り込み
 function getFilteredKits() {
   const keyword = search.value.toLowerCase();
@@ -163,14 +377,8 @@ function getFilteredKits() {
   const selectedStatus = statusFilter.value;
 
   return kits.filter(kit => {
-    // 商品名が文字列でない場合は空文字として扱う
-    const kitName =
-      typeof kit.name === "string"
-        ? kit.name
-        : "";
-
     const matchesName =
-      kitName.toLowerCase().includes(keyword);
+      kit.name.toLowerCase().includes(keyword);
 
     const matchesGrade =
       selectedGrade === "all" ||
@@ -215,6 +423,10 @@ function displayKits() {
 
     const grade = document.createElement("p");
     grade.textContent = "グレード：" + kit.grade;
+
+    const barcode = document.createElement("p");
+    barcode.textContent =
+      "JANコード：" + (kit.barcode || "未登録");
 
     const price = document.createElement("p");
 
@@ -281,6 +493,7 @@ function displayKits() {
       title,
       maker,
       grade,
+      barcode,
       price,
       purchaseDate,
       statusLabel,
@@ -301,11 +514,16 @@ function displayKits() {
 form.addEventListener("submit", async event => {
   event.preventDefault();
 
+  // カメラが起動中なら停止
+  await stopBarcodeScanner();
+
   const name = nameInput.value;
   const maker = makerInput.value;
   const grade = document.getElementById("grade").value;
   const status = document.getElementById("status").value;
   const price = document.getElementById("price").value;
+
+  const barcode = barcodeInput.value.trim();
 
   const purchaseDate =
     document.getElementById("purchaseDate").value;
@@ -329,6 +547,7 @@ form.addEventListener("submit", async event => {
     maker,
     grade,
     status,
+    barcode,
     price,
     purchaseDate,
     image: imageData
@@ -353,7 +572,7 @@ form.addEventListener("submit", async event => {
 backupButton.addEventListener("click", () => {
   const backupData = {
     appName: "プラモデル在庫管理",
-    version: 2,
+    version: 1,
     createdAt: new Date().toISOString(),
     kits
   };
@@ -461,5 +680,5 @@ gradeFilter.addEventListener("change", displayKits);
 statusFilter.addEventListener("change", displayKits);
 
 // 初期表示
-updateMakerSelect();
+loadProductDatabase();
 displayKits();
