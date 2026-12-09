@@ -1,4 +1,3 @@
-
 const form = document.getElementById("kitForm");
 const kitList = document.getElementById("kitList");
 const totalCount = document.getElementById("totalCount");
@@ -145,7 +144,7 @@ let databaseReady = false;
 async function loadProductDatabase() {
   try {
     const response = await fetch(
-      "./products_gundam_witch_mercury_plamo_110_unique_jan.json",
+      "./ModelKit_DataBase.json",
       { cache: "no-store" }
     );
 
